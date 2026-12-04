@@ -1,0 +1,403 @@
+#!/bin/sh
+# Headless GOAT 2 installer. Adapted from v1 scripts/install-goat-server.sh:1-20,64-179
+# and scripts/install.sh:197-368 @ 916b5ccc1b2; checksum and immutable version handling differ.
+set -eu
+fail() { printf 'goat2 install: %s\n' "$*" >&2; exit 1; }
+say() { printf '%s\n' "$*" >&2; }
+archive= binary= sha= join=; base=${GOAT2_RELEASE_BASE_URL:-}; version=latest
+# Every piece a Linux server archive must hold, relative to its folder (scripts/release/release-types.ts
+# requiredServerArchiveEntries; scripts/release/fetch-server-runtime.test.ts keeps the lists equal). goat2-host finds
+# each one beside itself, so the whole archive folder becomes the version folder: the helpers run SDK engines (engine),
+# PR list/detail/watch (forge) and browser tabs (browser) on the bundled Node; hc keeps terminals.
+linux_server_pieces='goat2-host goat2 goat2-acp-mcp-bridge goat2-screen-cell LICENSE NOTICE runtime-manifest.json release-public-key.pem node/bin/node node/LICENSE engine-helper/package.json engine-helper/dist/main.js engine-helper/node_modules/ forge-helper/package.json forge-helper/dist/main.js forge-helper/node_modules/ browser-helper/package.json browser-helper/dist/main.js browser-helper/node_modules/ hc herdr-core/LICENSE herdr-core/THIRD-PARTY-NOTICES'
+repo=${GOAT2_RELEASE_REPO:-goat-si/goat2-releases}; channel=${GOAT2_RELEASE_CHANNEL:-stable}
+prefix=$HOME/.local/share/goat2-host; data=$HOME/.goat2; service=1; unverified=0; preview=0
+while [ "$#" -gt 0 ]; do
+ case $1 in
+  --archive|--binary|--sha256|--base-url|--version|--repo|--channel|--data-dir|--prefix|--join)
+   [ "$#" -ge 2 ] || fail "$1 needs a value"
+   case $1 in
+    --archive) archive=$2;; --binary) binary=$2;; --sha256) sha=$2;; --base-url) base=$2;;
+    --version) version=$2;; --repo) repo=$2;; --channel) channel=$2;;
+    --data-dir) data=$2;; --prefix) prefix=$2;; --join) join=$2;;
+   esac; shift 2;;
+  --no-service) service=0; shift;; --enable-service-preview) preview=1; shift;; --allow-unverified) unverified=1; shift;; --yes) shift;;
+  --help|-h) say 'Options: [--archive FILE | --binary FILE | --base-url URL]; --repo OWNER/REPO; --channel stable|nightly; --sha256 HEX; --allow-unverified (binary only); --version V; --data-dir DIR; --prefix DIR; --no-service; --enable-service-preview; --join CODE; --yes'; exit 0;;
+  *) fail "unknown option $1";;
+ esac
+done
+[ -z "$archive" ] || [ -z "$binary" ] || fail 'choose either --archive or --binary'
+case $channel in stable|nightly) ;; *) fail "invalid --channel '$channel' (expected stable or nightly)";; esac
+case $repo in
+ ''|/*|*/|*/*/*|*..*|*[!A-Za-z0-9._/-]*) fail "invalid --repo '$repo' (expected owner/repo)";;
+ */*) ;;
+ *) fail "invalid --repo '$repo' (expected owner/repo)";;
+esac
+case $(uname -s) in Linux) os=linux;; Darwin) os=darwin;; *) fail 'unsupported OS';; esac
+case $(uname -m) in x86_64|amd64) arch=x64;; arm64|aarch64) arch=arm64;; *) fail 'unsupported architecture';; esac
+if command -v sha256sum >/dev/null 2>&1; then checksum() { sha256sum < "$1" | cut -d ' ' -f 1; }
+elif command -v shasum >/dev/null 2>&1; then checksum() { shasum -a 256 < "$1" | cut -d ' ' -f 1; }
+else fail 'sha256sum or shasum is required'; fi
+fetch() { if command -v curl >/dev/null 2>&1; then curl -fsSL "$1" -o "$2"; elif command -v wget >/dev/null 2>&1; then wget -q "$1" -O "$2"; else fail 'curl or wget is required'; fi; }
+# Private staging is on the same filesystem as the final versions for atomic rename.
+mkdir -p "$prefix/versions"
+work=$(mktemp -d "$prefix/versions/.install.XXXXXXXX") || fail 'cannot create staging directory'
+trap '[ -z "${link:-}" ] || rm -f "$link"; rm -rf "$work"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM HUP
+validate_download_url() {
+ case $1 in
+  https://*) return 0;;
+  http://127.0.0.1:*|http://127.0.0.1/*|http://localhost:*|http://localhost/*|file://*)
+   [ -n "${GOAT2_RELEASE_FEED_BASE_URL:-}${GOAT2_GITHUB_API_BASE:-}" ] && return 0
+   fail "refusing non-HTTPS download URL: $1";;
+  *) fail "unsafe download URL: $1";;
+ esac
+}
+validate_asset_name() {
+ case $1 in ''|.|..|*/*|*\\*|*..*|*[!A-Za-z0-9._-]*) fail "unsafe asset name: $1";; esac
+}
+parse_host_feed() {
+ if command -v python3 >/dev/null 2>&1; then
+  python3 -c 'import json,sys
+key=sys.argv[1]
+try:
+ d=json.load(sys.stdin)
+ tag=d.get("tag"); sums=d.get("sha256sumsUrl"); archs=d.get("archives")
+ assert isinstance(tag,str) and tag and isinstance(sums,str) and sums and isinstance(archs,dict)
+except Exception: sys.exit(2)
+entry=archs.get(key)
+if not isinstance(entry,dict): sys.exit(3)
+fname=entry.get("fileName"); url=entry.get("url")
+if not isinstance(fname,str) or not fname or not isinstance(url,str) or not url: sys.exit(2)
+for v in (tag,fname,url,sums):
+ if any(c in v for c in ("\n","\r","\t")): sys.exit(2)
+print(tag); print(fname); print(url); print(sums)' "$1"
+ elif command -v jq >/dev/null 2>&1; then
+  out=$(jq -er --arg key "$1" '
+   if (.tag|type)!="string" or (.sha256sumsUrl|type)!="string" or (.archives|type)!="object" then error("bad")
+   elif (.archives[$key]|type)!="object" then "MISSING_PLATFORM"
+   elif (.archives[$key].fileName|type)!="string" or (.archives[$key].url|type)!="string" then error("bad")
+   else .tag, .archives[$key].fileName, .archives[$key].url, .sha256sumsUrl end') || return 2
+  [ "$out" = MISSING_PLATFORM ] && return 3
+  printf '%s\n' "$out"
+ else fail 'python3 or jq is required to parse release feed JSON'; fi
+}
+parse_release_assets() {
+ if command -v python3 >/dev/null 2>&1; then
+  python3 -c 'import fnmatch,json,sys
+os_name,arch_name=sys.argv[1],sys.argv[2]
+exact=f"goat2-host-{os_name}-{arch_name}.tar.gz"
+pat=f"goat2-host-*-{os_name}-{arch_name}.tar.gz"
+try:
+ d=json.load(sys.stdin); assets=d.get("assets"); assert isinstance(assets,list)
+except Exception: sys.exit(2)
+matched=[]; sums=[]
+for a in assets:
+ if not isinstance(a,dict): continue
+ n=a.get("name"); u=a.get("browser_download_url")
+ if not isinstance(n,str) or not isinstance(u,str): continue
+ if n == exact or fnmatch.fnmatchcase(n, pat): matched.append((n,u))
+ elif n == "SHA256SUMS": sums.append(u)
+if len(matched) == 0: sys.exit(3)
+if len(matched) != 1 or len(sums) != 1: sys.exit(2)
+for v in (matched[0][0],matched[0][1],sums[0]):
+ if any(c in v for c in ("\n","\r","\t")): sys.exit(2)
+print(matched[0][0]); print(matched[0][1]); print(sums[0])' "$1" "$2"
+ elif command -v jq >/dev/null 2>&1; then
+  out=$(jq -er --arg exact "goat2-host-$1-$2.tar.gz" --arg suffix "-$1-$2.tar.gz" '
+   if (.assets|type)!="array" then error("bad")
+   else
+    ([.assets[] | select((.name|type)=="string" and (.browser_download_url|type)=="string" and (.name==$exact or ((.name|startswith("goat2-host-")) and (.name|endswith($suffix)))))]) as $m |
+    ([.assets[] | select(.name=="SHA256SUMS" and (.browser_download_url|type)=="string")]) as $s |
+    if ($m|length)==0 then "MISSING_PLATFORM"
+    elif ($m|length)!=1 or ($s|length)!=1 then error("bad")
+    else $m[0].name, $m[0].browser_download_url, $s[0].browser_download_url end
+   end') || return 2
+  [ "$out" = MISSING_PLATFORM ] && return 3
+  printf '%s\n' "$out"
+ else fail 'python3 or jq is required to parse GitHub release JSON'; fi
+}
+if [ -z "$archive$binary" ]; then
+ if [ -n "$base" ]; then
+  base=${base%/}
+  if [ "$version" = latest ]; then
+   fetch "$base/latest" "$work/latest" || fail 'could not resolve latest version'
+   version=$(tr -d '\r\n' < "$work/latest")
+  fi
+  case $version in ''|.|..|*[!A-Za-z0-9._+-]*) fail 'invalid version';; esac
+  case $base in
+   */releases/latest/download) dl_base=${base%/releases/latest/download}/releases/download/$version;;
+   *) dl_base=$base/$version;;
+  esac
+  asset=goat2-host-$os-$arch.tar.gz
+  fetch "$dl_base/$asset" "$work/$asset" || fail 'archive download failed'
+  fetch "$dl_base/SHA256SUMS" "$work/SHA256SUMS" || fail 'checksum download failed'
+  archive=$work/$asset
+ elif [ "$version" = latest ]; then
+  feed_channel=latest; [ "$channel" = nightly ] && feed_channel=nightly
+  feed_base=${GOAT2_RELEASE_FEED_BASE_URL:-https://raw.githubusercontent.com/$repo/main/feeds}
+  feed_base=${feed_base%/}
+  feed_url=$feed_base/host-$feed_channel.json
+  fetch "$feed_url" "$work/host-feed.json" || fail "could not fetch release feed ($feed_url)"
+  parse_code=0; parsed=$(parse_host_feed "$os-$arch" < "$work/host-feed.json") || parse_code=$?
+  [ "$parse_code" -ne 3 ] || fail "platform $os-$arch is not published in $channel feed ($feed_url)"
+  [ "$parse_code" -eq 0 ] || fail "invalid release feed JSON ($feed_url)"
+  version=$(printf '%s\n' "$parsed" | sed -n '1p')
+  asset=$(printf '%s\n' "$parsed" | sed -n '2p')
+  asset_url=$(printf '%s\n' "$parsed" | sed -n '3p')
+  sums_url=$(printf '%s\n' "$parsed" | sed -n '4p')
+  case $version in ''|.|..|*[!A-Za-z0-9._+-]*) fail 'invalid version in release feed';; esac
+  validate_asset_name "$asset"
+  validate_download_url "$asset_url"
+  validate_download_url "$sums_url"
+  fetch "$asset_url" "$work/$asset" || fail 'archive download failed'
+  fetch "$sums_url" "$work/SHA256SUMS" || fail 'checksum download failed'
+  archive=$work/$asset
+ else
+  case $version in ''|.|..|*[!A-Za-z0-9._+-]*) fail 'invalid version';; esac
+  api_base=${GOAT2_GITHUB_API_BASE:-https://api.github.com}
+  api_base=${api_base%/}
+  rel_url=$api_base/repos/$repo/releases/tags/$version
+  fetch "$rel_url" "$work/release.json" || fail "could not fetch release metadata for $version"
+  parse_code=0; parsed=$(parse_release_assets "$os" "$arch" < "$work/release.json") || parse_code=$?
+  [ "$parse_code" -ne 3 ] || fail "platform $os-$arch asset is not published in release $version"
+  [ "$parse_code" -eq 0 ] || fail "invalid or ambiguous assets in release $version"
+  asset=$(printf '%s\n' "$parsed" | sed -n '1p')
+  asset_url=$(printf '%s\n' "$parsed" | sed -n '2p')
+  sums_url=$(printf '%s\n' "$parsed" | sed -n '3p')
+  validate_asset_name "$asset"
+  validate_download_url "$asset_url"
+  validate_download_url "$sums_url"
+  fetch "$asset_url" "$work/$asset" || fail 'archive download failed'
+  fetch "$sums_url" "$work/SHA256SUMS" || fail 'checksum download failed'
+  archive=$work/$asset
+ fi
+fi
+case $version in ''|.|..|*[!A-Za-z0-9._+-]*) fail 'invalid version';; esac
+file=${archive:-$binary}; [ -f "$file" ] || fail "file not found: $file"
+sums=$(dirname "$file")/SHA256SUMS
+if [ -z "$sha" ] && [ -f "$sums" ]; then
+ sha=$(awk -v name="$(basename "$file")" '{ n=$2; sub(/^\*/, "", n); if (n==name) { count++; hash=$1 } } END { if (count==1) print hash }' "$sums")
+ [ -n "$sha" ] || fail "missing or duplicate checksum for $(basename "$file")"
+fi
+if [ -z "$sha" ]; then
+ [ -n "$binary" ] && [ "$unverified" = 1 ] || fail 'SHA256SUMS or --sha256 is required'
+ say 'WARNING: installing an unverified binary.'
+else
+ [ "$(printf '%s' "$sha" | wc -c | tr -d ' ')" -eq 64 ] || fail 'invalid SHA256'
+ case $sha in *[!0-9a-fA-F]*) fail 'invalid SHA256';; esac
+ [ "$(checksum "$file")" = "$(printf '%s' "$sha" | tr 'A-F' 'a-f')" ] || fail "checksum mismatch for $(basename "$file")"
+fi
+mkdir "$work/files"
+if [ -n "$archive" ]; then
+ # Only regular files/directories and relative paths without parent traversal are accepted.
+ tar -tzf "$archive" > "$work/list" || fail 'invalid archive'
+ while IFS= read -r entry; do case /$entry/ in */../*) fail 'unsafe archive path';; esac; case $entry in /*) fail 'unsafe archive path';; esac; done < "$work/list"
+ tar -tvzf "$archive" > "$work/types" || fail 'invalid archive'
+ if grep -q '^[^d-]' "$work/types"; then fail 'archive contains links or special files'; fi
+ tar -xzf "$archive" -C "$work/files" || fail 'archive extraction failed'
+ found=$(find "$work/files" -type f -name goat2-host); [ "$(printf '%s\n' "$found" | wc -l | tr -d ' ')" -eq 1 ] && [ -n "$found" ] || fail 'archive must contain one goat2-host'
+ root=$(dirname "$found")
+ if [ "$os" = linux ]; then
+  for piece in $linux_server_pieces; do
+   case $piece in
+    */) [ -d "$root/$piece" ] && [ ! -L "$root/${piece%/}" ] || fail "archive lacks $piece; it is not a complete GOAT 2 server archive";;
+    *) [ -f "$root/$piece" ] && [ ! -L "$root/$piece" ] || fail "archive lacks $piece; it is not a complete GOAT 2 server archive";;
+   esac
+  done
+ fi
+ cp "$found" "$work/host"
+else cp "$binary" "$work/host"; fi
+chmod 755 "$work/host"; "$work/host" version >/dev/null 2>&1 || fail 'host binary does not run'
+mkdir "$work/version"
+if [ -n "$archive" ]; then
+ for bin_name in goat2 goat2-acp-mcp-bridge goat2-screen-cell; do
+  other=$(find "$work/files" -type f -name "$bin_name")
+  [ -z "$other" ] || [ "$(printf '%s\n' "$other" | wc -l | tr -d ' ')" -eq 1 ] || fail "multiple $bin_name binaries"
+ done
+ # The archive folder is the version: helpers, Node and hc sit beside goat2-host, where it looks for them.
+ cp -R "$root/." "$work/version/" || fail 'cannot stage the archive contents'
+ for bin_name in goat2-host goat2 goat2-acp-mcp-bridge goat2-screen-cell; do
+  [ ! -f "$work/version/$bin_name" ] || chmod 755 "$work/version/$bin_name"
+ done
+ if [ "$os" = linux ]; then
+  "$work/version/node/bin/node" --version >/dev/null 2>&1 || fail 'the bundled Node (node/bin/node) does not run on this machine'
+ fi
+else cp "$work/host" "$work/version/goat2-host"; chmod 755 "$work/version/goat2-host"; fi
+[ -f "$work/version/goat2" ] || ln -s goat2-host "$work/version/goat2"
+target=$prefix/versions/$version
+if [ -e "$target" ]; then
+ [ -d "$target" ] || fail "version $version already exists with different contents; choose a new version (stop using goat2-host service restart or goat2-host stop if needed)"
+ compare=goat2-host' goat2 goat2-acp-mcp-bridge goat2-screen-cell'
+ [ -z "$archive" ] || [ "$os" != linux ] || compare=$linux_server_pieces
+ # A Linux server archive is compared whole: a changed or missing file anywhere (helper node_modules included) means
+ # the installed version is not this archive.
+ if [ -n "$archive" ] && [ "$os" = linux ] && ! diff -r "$work/version" "$target" >/dev/null 2>&1; then
+  fail "version $version already exists with different contents; choose a new version (stop using goat2-host service restart or goat2-host stop if needed)"
+ fi
+ for bin_name in $compare; do
+  case $bin_name in
+   */) [ -d "$target/$bin_name" ] || fail "version $version already exists with different contents; choose a new version (stop using goat2-host service restart or goat2-host stop if needed)"; continue;;
+  esac
+  if [ -e "$work/version/$bin_name" ] || [ -L "$work/version/$bin_name" ]; then
+   [ -f "$target/$bin_name" ] && cmp -s "$work/version/$bin_name" "$target/$bin_name" || fail "version $version already exists with different contents; choose a new version (stop using goat2-host service restart or goat2-host stop if needed)"
+  elif [ -e "$target/$bin_name" ] || [ -L "$target/$bin_name" ]; then
+   fail "version $version already exists with different contents; choose a new version (stop using goat2-host service restart or goat2-host stop if needed)"
+  fi
+ done
+else mv "$work/version" "$target" || fail 'cannot install version'; fi
+# Resolve relative prefixes before linking from a different directory.
+target=$(CDPATH= cd "$target" && pwd -P)
+bin=$HOME/.local/bin; mkdir -p "$bin"
+versions=$(CDPATH= cd "$prefix/versions" && pwd -P)
+# Follow each link, resolving its parent physically. Broken and cyclic links fail closed.
+owned_launcher() (
+ candidate=$1; hops=0
+ while [ -L "$candidate" ]; do
+  [ "$hops" -lt 40 ] || exit 1
+  parent=$(CDPATH= cd "$(dirname "$candidate")" 2>/dev/null && pwd -P) || exit 1
+  link_target=$(readlink "$candidate") || exit 1
+  case $link_target in /*) candidate=$link_target;; *) candidate=$parent/$link_target;; esac
+  hops=$((hops + 1))
+ done
+ [ -f "$candidate" ] || exit 1
+ parent=$(CDPATH= cd "$(dirname "$candidate")" 2>/dev/null && pwd -P) || exit 1
+ case $parent/$(basename "$candidate") in "$versions"/*) exit 0;; *) exit 1;; esac
+)
+# Validate both slots before changing either, then check again immediately before switching.
+check_launcher() {
+ path=$1
+ if [ -e "$path" ] || [ -L "$path" ]; then
+  [ -L "$path" ] && owned_launcher "$path" || fail "another launcher is already at $path; it was left unchanged"
+ fi
+}
+for name in goat2-host goat2; do check_launcher "$bin/$name"; done
+for name in goat2-host goat2; do
+ link=$(mktemp "$bin/.goat2-link.XXXXXXXX") || fail "cannot stage launcher"
+ rm -f "$link"
+ ln -s "$target/$name" "$link" || fail "cannot stage launcher"
+ check_launcher "$bin/$name"
+ mv -f "$link" "$bin/$name" || { rm -f "$link"; fail "cannot switch launcher"; }
+done
+host=$bin/goat2-host
+say "Installed $version at $target."
+case :$PATH: in *:"$bin":*) ;; *) say "Add $bin to PATH.";; esac
+# Parse JSON rather than inferring service state from a text match.
+json_state() {
+ if command -v python3 >/dev/null 2>&1; then
+  python3 -c 'import json,sys
+try:
+ d=json.load(sys.stdin); running=d.get("running"); assert type(running) is bool
+ if sys.argv[1] == "service" and running: assert d.get("server", {}).get("owner") == "service"
+ print("running" if running else "stopped")
+except Exception: sys.exit(1)' "$1"
+ elif command -v jq >/dev/null 2>&1; then
+  jq -er --arg kind "$1" 'if (.running | type) != "boolean" then error("invalid status") elif .running and $kind == "service" and .server.owner != "service" then error("invalid owner") elif .running then "running" else "stopped" end'
+ else return 1; fi
+}
+service_call() {
+ if [ "$preview" = 1 ]; then GOAT2_SERVICE_MUTATE=1 "$host" service "$@"
+ else "$host" service "$@"; fi
+}
+service_install() {
+ code=0
+ service_call install "$@" >"$work/service-out" 2>&1 || code=$?
+ cat "$work/service-out" >&2
+ if [ "$code" -eq 0 ]; then return 0; fi
+ if [ "$os" != darwin ] && [ "$code" -eq 2 ] && grep -Eq 'not supported on this OS yet|not enabled in this build yet' "$work/service-out"; then
+  say 'Service is unavailable in this build or on this OS; the binary is installed.'
+  return 2
+ fi
+ fail "service install failed (exit $code); binary is installed"
+}
+# Linux without a reachable systemd user manager (containers such as Cursor Cloud VMs, PID 1 tini): the service cannot
+# be registered, so a small keepalive loop takes its place: every 30 s it starts the host when goat2-host status says
+# none runs. It never starts the Pen 2 node: a 'goat2-pen up' racing a 'goat2-pen leave' would found a new mesh.
+user_manager_unavailable() {
+ out=$(service_call status --data-dir "$data" 2>/dev/null) || :
+ case $out in *'"user-manager-unavailable"'*) return 0;; esac
+ return 1
+}
+squote() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"; }
+start_keepalive() {
+ for tool in setsid flock; do command -v "$tool" >/dev/null 2>&1 || fail "no systemd user manager and no $tool for the keepalive; start the host manually: $host serve --data-dir '$data'"; done
+ keep=$prefix/keepalive.sh
+ # One keepalive per prefix: a running one for another data folder is refused (it would keep its own folder).
+ if [ -f "$keep" ] && ! flock -n "$prefix/keepalive.lock" true 2>/dev/null && ! grep -Fqx "data=$(squote "$data")" "$keep"; then
+  fail "a keepalive for another data folder already runs from $keep; stop it first: kill \$(cat '$prefix/keepalive.pid')"
+ fi
+ tmp=$(mktemp "$prefix/.keepalive.XXXXXXXX") || fail 'cannot stage keepalive'
+ {
+  printf '%s\n' '#!/bin/sh' '# Written by install-goat2-server.sh: keeps goat2-host running where no systemd user manager exists.' 'set -u'
+  printf 'prefix=%s\ndata=%s\nhost=%s\n' "$(squote "$prefix")" "$(squote "$data")" "$(squote "$host")"
+  cat <<'KEEP'
+exec 9>"$prefix/keepalive.lock"
+flock -n 9 || exit 0
+echo $$ > "$prefix/keepalive.pid"
+while :; do
+ if ! "$host" status --data-dir "$data" >/dev/null 2>&1; then
+  echo "$(date -u +%FT%TZ) goat2-host not running; starting it" >> "$prefix/keepalive.log"
+  setsid "$host" serve --data-dir "$data" >> "$prefix/host.log" 2>&1 < /dev/null 9>&- &
+ fi
+ sleep 30
+done
+KEEP
+ } > "$tmp" || { rm -f "$tmp"; fail 'cannot write keepalive'; }
+ chmod 755 "$tmp" && mv -f "$tmp" "$keep" || { rm -f "$tmp"; fail 'cannot install keepalive'; }
+ setsid "$keep" < /dev/null > /dev/null 2>&1 &
+ # An already running keepalive looks again within its 30 s interval.
+ deadline=$(($(date +%s) + 45))
+ until "$host" status --data-dir "$data" >/dev/null 2>&1; do
+  [ "$(date +%s)" -lt "$deadline" ] || fail "keepalive started but no host answered within 45 seconds; see $prefix/host.log"
+  sleep 1
+ done
+ say "No systemd user manager here; $keep keeps the host running (stop it: kill \$(cat '$prefix/keepalive.pid'))."
+}
+if [ "$service" = 1 ] && [ "$os" = linux ] && user_manager_unavailable; then
+ start_keepalive
+elif [ "$service" = 1 ]; then
+ # Registration alone cannot interrupt a running app or service.
+ code=0; service_install --no-start --data-dir "$data" || code=$?
+ if [ "$code" -eq 0 ] && { [ "$os" = linux ] || [ "$os" = darwin ]; }; then
+  host_code=0; host_status=$("$host" status --data-dir "$data" 2>"$work/status-error") || host_code=$?
+  host_state=$(printf '%s\n' "$host_status" | json_state host) || fail 'cannot determine host status (valid JSON and python3 or jq required); service was registered but not started'
+  case $host_code:$host_state in 0:running|1:stopped) ;; *) fail 'host status returned an inconsistent result; service was registered but not started';; esac
+  if [ "$host_state" = running ]; then
+   say 'Service was registered but not started because a host is already running for this data directory.'
+   say "To switch later, run: goat2-host stop --data-dir '$data' then goat2-host service restart --data-dir '$data'"
+  else
+   code=0; service_install --data-dir "$data" || code=$?
+   if [ "$code" -eq 0 ]; then
+    deadline=$(($(date +%s) + 20)); confirmed=0
+    while :; do
+     status_code=0; status=$(service_call status --data-dir "$data" 2>/dev/null) || status_code=$?
+     if [ "$status_code" -eq 0 ]; then
+      state=$(printf '%s\n' "$status" | json_state service) || state=unknown
+      if [ "$state" = running ]; then confirmed=1; break; fi
+     fi
+     [ "$(date +%s)" -lt "$deadline" ] || break
+     sleep 1
+    done
+    [ "$confirmed" = 1 ] || fail 'service did not report a running service-owned host within 20 seconds; check goat2-host service status'
+    say 'Service status confirms a running service-owned host.'
+   fi
+  fi
+ elif [ "$code" -eq 0 ]; then
+  say 'Service registered without starting; start the host manually.'
+ fi
+else say 'Service installation skipped.'; fi
+say "Manual start: $host serve --data-dir '$data'"
+if [ -n "$join" ]; then
+ # A positional argument to identity prints its Pen 2 usage and exits before opening state.
+ pen=$(command -v goat2-pen 2>/dev/null || :)
+ verified=0
+ if [ -n "$pen" ]; then
+  probe_code=0; probe=$("$pen" identity --json goat2-installer-probe 2>&1) || probe_code=$?
+  if [ "$probe_code" -eq 2 ] && [ "$probe" = 'usage: goat2-pen identity [--json]' ]; then verified=1; fi
+ fi
+ if [ "$verified" = 1 ]; then "$pen" join "$join" || fail 'Pen join failed; host is installed'
+ else say 'Join skipped: verified Pen 2 (goat2-pen) is absent or could not be identified. This machine is not joined.'
+  say 'After installing Pen 2, run: goat2-pen join <code>'
+ fi
+fi
