@@ -1,41 +1,41 @@
 {
   "schemaVersion": 1,
-  "tag": "goat2-v0.1.0-nightly.20261204.1",
-  "version": "0.1.0-nightly.20261204.1",
+  "tag": "goat2-v0.1.0-nightly.20261204.8",
+  "version": "0.1.0-nightly.20261204.8",
   "channel": "nightly",
-  "commit": "4c3b8f1d7fd4a691f589f3681e2e62cbfd150769",
-  "shortSha": "4c3b8f1d7fd4",
-  "sha256sumsUrl": "https://github.com/goat-si/goat2-releases/releases/download/goat2-v0.1.0-nightly.20261204.1/SHA256SUMS",
+  "commit": "8112ebb6711cff0ee2d88058349f808a815532a5",
+  "shortSha": "8112ebb6711c",
+  "sha256sumsUrl": "https://github.com/goat-si/goat2-releases/releases/download/goat2-v0.1.0-nightly.20261204.8/SHA256SUMS",
   "archives": {
     "darwin-arm64": {
       "fileName": "goat2-host-darwin-arm64.tar.gz",
-      "url": "https://github.com/goat-si/goat2-releases/releases/download/goat2-v0.1.0-nightly.20261204.1/goat2-host-darwin-arm64.tar.gz",
-      "sha256": "f61d42cb3ae11da361c6f18bf9c082d9e9e197b62bb6bafe5a06c92384ae657b",
-      "size": 79645178
+      "url": "https://github.com/goat-si/goat2-releases/releases/download/goat2-v0.1.0-nightly.20261204.8/goat2-host-darwin-arm64.tar.gz",
+      "sha256": "6680fc55006a44f63b3692a83457ce4181ce5e23c78477654171e41b16d97acc",
+      "size": 157887540
     },
     "linux-x64": {
       "fileName": "goat2-host-linux-x64.tar.gz",
-      "url": "https://github.com/goat-si/goat2-releases/releases/download/goat2-v0.1.0-nightly.20261204.1/goat2-host-linux-x64.tar.gz",
-      "sha256": "b2ad0f89d20653c4ec2ad93894407e4579e2d416a82dff11f51d44afad0ca1fb",
-      "size": 172664153
+      "url": "https://github.com/goat-si/goat2-releases/releases/download/goat2-v0.1.0-nightly.20261204.8/goat2-host-linux-x64.tar.gz",
+      "sha256": "0f2a2712811571e3a70566ec5b0a30db4c40d5e0da99ccd997d2f5bcf4f16192",
+      "size": 171885365
     },
     "linux-arm64": {
       "fileName": "goat2-host-linux-arm64.tar.gz",
-      "url": "https://github.com/goat-si/goat2-releases/releases/download/goat2-v0.1.0-nightly.20261204.1/goat2-host-linux-arm64.tar.gz",
-      "sha256": "666dc2bc7450026aced004a661f9a26b7c4922e6a45650e4bfc893d351f7047b",
-      "size": 166551426
+      "url": "https://github.com/goat-si/goat2-releases/releases/download/goat2-v0.1.0-nightly.20261204.8/goat2-host-linux-arm64.tar.gz",
+      "sha256": "5bdc4d1ab174cea90017745877c8c56d6a8fd6577c427e4df6f30fcc121a5af9",
+      "size": 164398605
     },
     "windows-x64": {
       "fileName": "goat2-host-windows-x64.zip",
-      "url": "https://github.com/goat-si/goat2-releases/releases/download/goat2-v0.1.0-nightly.20261204.1/goat2-host-windows-x64.zip",
-      "sha256": "bcaceca64e14fa5f0f641b474216920787f065197b458cb83d6ebf93c9477195",
-      "size": 154565229
+      "url": "https://github.com/goat-si/goat2-releases/releases/download/goat2-v0.1.0-nightly.20261204.8/goat2-host-windows-x64.zip",
+      "sha256": "d6644dbea0f74a607220fe772ece57e08f554087b61f685730f3e6a2389cedc8",
+      "size": 159300566
     },
     "windows-arm64": {
       "fileName": "goat2-host-windows-arm64.zip",
-      "url": "https://github.com/goat-si/goat2-releases/releases/download/goat2-v0.1.0-nightly.20261204.1/goat2-host-windows-arm64.zip",
-      "sha256": "bd2b8394eed50ec4d8be61c1cb45112102eab60e9f51de40f179a61d741021ea",
-      "size": 139990347
+      "url": "https://github.com/goat-si/goat2-releases/releases/download/goat2-v0.1.0-nightly.20261204.8/goat2-host-windows-arm64.zip",
+      "sha256": "c4619fdf5118e441c03a4340b2fcbd89b3576274ae014264a01c9b78545d5cd6",
+      "size": 144585028
     }
   }
 }
