@@ -1,0 +1,53 @@
+{
+  "version": "0.1.0-nightly.20261204.1",
+  "releaseDate": "2026-12-04T08:25:03.833Z",
+  "releaseName": "GOAT 2 Nightly 0.1.0-nightly.20261204.1 (4c3b8f1d7fd4)",
+  "releaseNotes": "GOAT 2 Nightly 0.1.0-nightly.20261204.1 (4c3b8f1d7fd4) (goat2-v0.1.0-nightly.20261204.1)",
+  "platforms": {
+    "darwin-arm64": {
+      "url": "https://github.com/goat-si/goat2-releases/releases/download/goat2-v0.1.0-nightly.20261204.1/GOAT-2-nightly-0.1.0-nightly.20261204.1-4c3b8f1d7fd4-darwin-arm64.dmg",
+      "sha256": "2ec055ad1e7b58a2a492b29aee9102b53bc155e2f5ecbf854923397ca793d11a",
+      "sha512": "bcb6aad9794d8263c225575c94989e7d0235dca2137eb89fd45cdc0e49f7ae87679c8b785c1f59561c3e5fbdedf04f1175f8d04fb35c5f3da1adaf18d1b4a0b9",
+      "size": 336969725,
+      "fileName": "GOAT-2-nightly-0.1.0-nightly.20261204.1-4c3b8f1d7fd4-darwin-arm64.dmg",
+      "signature": "Gwy1dK7OXD+p7vBlU0f6rJx0OlzIBFn5JyMUjKcOr71cxYRZwSVbcr7W/RptRQTiKSVVgL9qfN5Ecb4rfqJSDA==",
+      "signatureAlgorithm": "ed25519"
+    },
+    "linux-x64": {
+      "url": "https://github.com/goat-si/goat2-releases/releases/download/goat2-v0.1.0-nightly.20261204.1/GOAT-2-nightly-0.1.0-nightly.20261204.1-4c3b8f1d7fd4-linux-x64.tar.gz",
+      "sha256": "8e9b15b1b21097c0d83a671b044887a752af246ee70e98eef635dbee843d7fff",
+      "sha512": "5e4d88ae134b9b2b5791c499e8231bc581443a7485f2968bb56f7a1de607199ffe6aa9f6cbe8f49066b61e8b2a3ba985319fb9826526ea95bed9de0e0af2033a",
+      "size": 255116309,
+      "fileName": "GOAT-2-nightly-0.1.0-nightly.20261204.1-4c3b8f1d7fd4-linux-x64.tar.gz",
+      "signature": "EmePfHSwVJ7GAVgvYWAF+nNbbrjMwQr57Vpe0Nm4ppWnw3J/hvh2v+61XFwpNvbVRE5WenHk69mDlQypJlwABA==",
+      "signatureAlgorithm": "ed25519"
+    },
+    "linux-arm64": {
+      "url": "https://github.com/goat-si/goat2-releases/releases/download/goat2-v0.1.0-nightly.20261204.1/GOAT-2-nightly-0.1.0-nightly.20261204.1-4c3b8f1d7fd4-linux-arm64.tar.gz",
+      "sha256": "cfe30a8cca26b91347d28ea1cae17fd9f7dd7558aa9b3df0ce163a95af853657",
+      "sha512": "bbea6d4a97a7ca0ce6bb07a4aff2977b76511f2a1a79ee0da2100976fc49d17cc14a439438cb31d5c2a8af2abc94021478a7283c88938bc5308092a7400bc72d",
+      "size": 250876810,
+      "fileName": "GOAT-2-nightly-0.1.0-nightly.20261204.1-4c3b8f1d7fd4-linux-arm64.tar.gz",
+      "signature": "zdgD+weqOTzwpRgFcU43gqrn196VZiKOlBwtdn0TsEK6MiuJ0CzU6GMRr5Dtfmw64ZXB/uU1optdoVhVhdCqCg==",
+      "signatureAlgorithm": "ed25519"
+    },
+    "win32-x64": {
+      "url": "https://github.com/goat-si/goat2-releases/releases/download/goat2-v0.1.0-nightly.20261204.1/GOAT-2-nightly-0.1.0-nightly.20261204.1-4c3b8f1d7fd4-win-x64-setup.exe",
+      "sha256": "5f46131fdeb96bc45292500048905f3489d1563d77970830d8a109c2cdabbc91",
+      "sha512": "a2426e6868c350c4a4deab2ec89b521ae3666bb6b1fd07d21a91e0a0beb77d02004fd051ef1e510138d1ae51e72212dab87c325c6faa3dea50319e8024418841",
+      "size": 193905144,
+      "fileName": "GOAT-2-nightly-0.1.0-nightly.20261204.1-4c3b8f1d7fd4-win-x64-setup.exe",
+      "signature": "i2PXTLCkr6GXIvjnResnTsPE1ANvypK4zty1EVCCRBFJVv1Jaa/EApSaLTux5w8gh7hZMx+YhcbnUpjqNJ93AQ==",
+      "signatureAlgorithm": "ed25519"
+    },
+    "win32-arm64": {
+      "url": "https://github.com/goat-si/goat2-releases/releases/download/goat2-v0.1.0-nightly.20261204.1/GOAT-2-nightly-0.1.0-nightly.20261204.1-4c3b8f1d7fd4-win-arm64-setup.exe",
+      "sha256": "20aeca2137af39bf9cbd65b5c88741d4f3cd371bc6e5bd436cb8ad460929c22f",
+      "sha512": "3258754e5b8a5434d07ee888ee4aa262ed43d6ac2633f2eefa41c7c8497abf6d8d97c34d96e8ae60732d7903077c85ca1abd78192b0115e415a55e15fbed8fa5",
+      "size": 174613761,
+      "fileName": "GOAT-2-nightly-0.1.0-nightly.20261204.1-4c3b8f1d7fd4-win-arm64-setup.exe",
+      "signature": "seBhauE1Z/baKvxDA/knVJ7K0Y/aLodlIZ0KNpaWcC5KXOFF8N0YbKo5fm7cKGt/5s9/+z05HwbiAnJoCKzJAA==",
+      "signatureAlgorithm": "ed25519"
+    }
+  }
+}
