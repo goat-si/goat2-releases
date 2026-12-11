@@ -40,7 +40,7 @@ function Invoke-LockRetry([scriptblock]$op) {
 # Every piece a Windows server archive must hold, relative to its folder (scripts/release/release-types.ts
 # requiredServerArchiveEntries; scripts/release/fetch-server-runtime.test.ts keeps the lists equal). goat2-host.exe finds
 # each one beside itself, so the whole archive folder becomes the version folder.
-$windowsServerPieces = @('goat2-host.exe', 'goat2.exe', 'goat2-acp-mcp-bridge.exe', 'goat2-screen-cell.exe', 'goat2-pen.exe', 'onnxruntime.dll', 'LICENSE', 'NOTICE', 'runtime-manifest.json', 'release-public-key.pem', 'node/node.exe', 'node/LICENSE', 'engine-helper/package.json', 'engine-helper/dist/main.js', 'engine-helper/node_modules/', 'forge-helper/package.json', 'forge-helper/dist/main.js', 'forge-helper/node_modules/', 'browser-helper/package.json', 'browser-helper/dist/main.js', 'browser-helper/node_modules/', 'hc.exe', 'conpty/conpty.dll', 'conpty/x64/OpenConsole.exe', 'herdr-core/LICENSE', 'herdr-core/THIRD-PARTY-NOTICES/', 'cua-driver.exe', 'cua-cursor-theme.exe', 'cua-driver-uia.exe')
+$windowsServerPieces = @('goat2-host.exe', 'goat2.exe', 'goat2-acp-mcp-bridge.exe', 'goat2-screen-cell.exe', 'goat2-pen.exe', 'onnxruntime.dll', 'LICENSE', 'NOTICE', 'runtime-manifest.json', 'release-public-key.pem', 'node/node.exe', 'node/LICENSE', 'hc.exe', 'conpty/conpty.dll', 'conpty/x64/OpenConsole.exe', 'herdr-core/LICENSE', 'herdr-core/THIRD-PARTY-NOTICES/', 'cua-driver.exe', 'cua-cursor-theme.exe', 'cua-driver-uia.exe')
 function Test-ServerPiece([string]$dir, [string]$piece) {
   $path = Join-Path $dir ($piece.TrimEnd('/').Replace('/', '\'))
   if ($piece.EndsWith('/')) { return Test-Path -LiteralPath $path -PathType Container }
@@ -224,7 +224,7 @@ function Get-ReleaseText([string]$url, [string]$origin = $url) {
 }
 $cpu = if ($env:PROCESSOR_ARCHITEW6432) { $env:PROCESSOR_ARCHITEW6432 } else { $env:PROCESSOR_ARCHITECTURE }
 switch ($cpu) { 'AMD64' { $arch = 'x64' } 'ARM64' { $arch = 'arm64' } default { Fail "unsupported CPU $cpu" } }
-$speechServerPieces = @('speech-helper/package.json', 'speech-helper/dist/main.js', 'speech-helper/node_modules/')
+$speechServerPieces = @('speech-engine/contract.json', 'speech-engine/transcribe.dll')
 if ($arch -eq 'x64') { $windowsServerPieces += $speechServerPieces }
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 $versions = Join-Path $Prefix 'versions'
