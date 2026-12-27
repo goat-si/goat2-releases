@@ -1,0 +1,58 @@
+{
+  "version": "0.1.0",
+  "releaseDate": "2026-12-27T12:30:06.225Z",
+  "releaseName": "GOAT 2 0.1.0 (9089167fca00)",
+  "releaseNotes": "GOAT 2 0.1.0 (9089167fca00) (goat2-v0.1.0)",
+  "platforms": {
+    "darwin-arm64": {
+      "url": "https://github.com/goat-si/goat2-releases/releases/download/goat2-v0.1.0/GOAT-2-stable-0.1.0-9089167fca00-darwin-arm64.dmg",
+      "sha256": "54dd2f105ada23b85cfa45cbc065616f951bac48e22dae7eab4c5b0edbff67eb",
+      "sha512": "49be07022e3df889ca6e615fbde6e7331be1306cd320fda12c62436eaec134e9f1ea8b7196e47bd03fb450e1c83fa08ba35979a7aaf3f125879787b3cae2ba1e",
+      "size": 403969340,
+      "fileName": "GOAT-2-stable-0.1.0-9089167fca00-darwin-arm64.dmg",
+      "signature": "Lu1djO6N3E1ktXjHw4abbSN62e/7IpeVKDRzF6NcfNLDCdBFuVL44X+FkNZoboXoejGiVI3jWwbzsIV5G66QDA==",
+      "signatureAlgorithm": "ed25519"
+    },
+    "linux-x64": {
+      "url": "https://github.com/goat-si/goat2-releases/releases/download/goat2-v0.1.0/GOAT-2-stable-0.1.0-9089167fca00-linux-x64.tar.gz",
+      "sha256": "aab6c157f436909b9ef598848504d559ff2dea05a80d5dc0b27423b77b3758e3",
+      "sha512": "3190fa0afca3a2565944691a3981caef9628d40243a328f262764ff20631f8ce4d4a36a2905cfb4dbc81a11319c046937a00f8587e84626c443ebbd2a8841ef5",
+      "size": 378709813,
+      "fileName": "GOAT-2-stable-0.1.0-9089167fca00-linux-x64.tar.gz",
+      "signature": "9RfzBH1yA8YfsnU3htr2lmU1vks0LQCh5X3S+H1lbyRLfyL/9+QUNJ8uaM8VXM7RJ25CWt+WI+FHpqwPpBk1Aw==",
+      "signatureAlgorithm": "ed25519"
+    },
+    "linux-arm64": {
+      "url": "https://github.com/goat-si/goat2-releases/releases/download/goat2-v0.1.0/GOAT-2-stable-0.1.0-9089167fca00-linux-arm64.tar.gz",
+      "sha256": "eb999e68832d7b4c2df81082608f445ae3f91c95e6f94835cceea5e1f28bb3e7",
+      "sha512": "cde52f08a039ccdee290d98b86f1b8b9d218db2c2d57aec9154f0f389dae3ef1e015b322187e14825610b823d6f190c5708d0f66bdc906566ee127507088945f",
+      "size": 363675371,
+      "fileName": "GOAT-2-stable-0.1.0-9089167fca00-linux-arm64.tar.gz",
+      "signature": "+3iwxXxAQSZqfJLtTDTAH/8TBQWqwnNDM8iuq2oxpFJ34KZqCM7+Up5dIindcIoLAtFXJVZ33lK/S3uZ9VklDQ==",
+      "signatureAlgorithm": "ed25519"
+    },
+    "win32-x64": {
+      "url": "https://github.com/goat-si/goat2-releases/releases/download/goat2-v0.1.0/GOAT-2-stable-0.1.0-9089167fca00-win-x64-setup.exe",
+      "sha256": "986d75f810fb5d20ddf0ed9236e16948c3600ad1166bcbcfe566860aea7b389d",
+      "sha512": "ad597cd73039ef7e8746dcdebbae7f46c1859f37db71ad6ac12a1a76c529ddc5f34870074bac4a2e64793be8cffbf745aa578a778bf6e65afd362a3b7683d0bc",
+      "size": 304910429,
+      "fileName": "GOAT-2-stable-0.1.0-9089167fca00-win-x64-setup.exe",
+      "signature": "I4LKof/zkFuRRNpHNav/MercYGnpQ+U0d40TLzcdbq3yvt0d0jI4TtmvmiBo+pBKIpupi9F13Il/obDrHZqqBA==",
+      "signatureAlgorithm": "ed25519"
+    },
+    "win32-arm64": {
+      "url": "https://github.com/goat-si/goat2-releases/releases/download/goat2-v0.1.0/GOAT-2-stable-0.1.0-9089167fca00-win-arm64-setup.exe",
+      "sha256": "bc85d37414b366dda4ebaae8eb22fceea1f1cd00ffba2a2134a8b56c9eb6f5a9",
+      "sha512": "294a17365ef132804683dc4cfad243bc14e95b88ba9a342a7692fa2373d2d2b6b69303aa95dcd238bad977d2f89f7a444aa14d6f08d28db9aac7178268edaf0e",
+      "size": 275606552,
+      "fileName": "GOAT-2-stable-0.1.0-9089167fca00-win-arm64-setup.exe",
+      "signature": "V3PvKrjigehnkKVWXu6o0IvecmbqOtjbXVTzR0LL4E7PF6meUx+ACZ7NQL/gb9yMks5qZv+Di+C814aQMgDhBg==",
+      "signatureAlgorithm": "ed25519"
+    }
+  },
+  "channel": "latest",
+  "serial": 1798374606,
+  "expiresAt": "2027-12-27T12:30:06.225Z",
+  "manifestSignature": "TDN89bo7gTCniGPJavjmIdxnDouEjWvVEBOJaCsyi/SJthuA8zYvu7PzKNpvm0//+e60Wo7CZek/ZtWEn0KVDg==",
+  "manifestSignatureAlgorithm": "ed25519"
+}
